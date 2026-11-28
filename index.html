@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bach Organ Library">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Bach Organ Library — James Kibbie</title>
+<style>
+:root{color-scheme:dark;--bg:#10131a;--panel:#191f2a;--panel2:#222b39;--text:#f3f0e8;--muted:#a9b2c1;--gold:#d8b66a;--line:#303b4b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#10131a,#171d27 55%,#10131a);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:34px max(22px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 80% 0%,#3b3425 0,transparent 42%)}
+.kicker{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:11px;font-weight:700}
+h1{font:clamp(30px,5vw,48px)/1.05 Georgia,serif;margin:10px 0 8px}header p{color:var(--muted);max-width:720px;margin:0}
+main{max-width:1100px;margin:26px auto;padding:0 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:16px;border-bottom:1px solid var(--line)}
+.library-tabs{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.library-tabs button.active{background:#665333;border-color:var(--gold);color:#fff2ce}
+input{flex:1;min-width:170px;background:#0f141c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px;font:inherit}
+button,.download{border:1px solid #655638;background:#3a3223;color:#f5e5bd;padding:10px 13px;border-radius:9px;font:600 13px system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.download:hover{background:#51452d}button:disabled{opacity:.45;cursor:default}
+.status{padding:12px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.tracklist{max-height:620px;overflow:auto}
+.track{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #293241}
+.track:hover{background:#202938}.track.active{background:#2a2b2a}
+.track-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.offline-state{color:#9fc99c}.favorite-btn{min-width:38px;padding:8px 10px;font-size:17px}.favorite-btn.is-favorite{color:#f3cf70;border-color:#d8b66a}
+.num{color:var(--gold);font-variant-numeric:tabular-nums}.name{font-weight:600;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:12px}
+.play{width:34px;height:34px;padding:0;border-radius:50%;font-size:14px}
+aside{display:flex;flex-direction:column;gap:16px}.now{padding:20px}.now h2{font:24px Georgia,serif;margin:0 0 8px}.now .track-title{font-weight:650;margin:16px 0 4px;overflow-wrap:anywhere}
+audio{width:100%;margin-top:16px;accent-color:var(--gold)}
+.note{padding:18px;color:var(--muted);font-size:13px}.note strong{color:var(--text)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.small{font-size:12px;color:var(--muted)}
+footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{order:-1}.tracklist{max-height:52vh}}
+
+/* Phone-app layout refinements */
+@media(max-width:600px){
+  body{font-size:14px;padding-bottom:env(safe-area-inset-bottom)}
+  header{padding:24px 16px 20px}
+  header h1{font-size:34px}
+  main{margin:14px auto;padding:0 10px 34px;gap:12px}
+  .toolbar{padding:11px;gap:8px}
+  .toolbar input{flex-basis:100%;min-width:0;width:100%}
+  .toolbar button{flex:1;min-height:42px}
+  .library-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:7px}
+  .library-tabs button{min-height:42px;padding:8px 6px}
+  .tracklist{max-height:none;overflow:visible}
+  .track{grid-template-columns:28px minmax(0,1fr);gap:8px;padding:12px 10px}
+  .track-actions{grid-column:2;justify-content:flex-start}
+  .track-actions button{min-height:38px}
+  .name{font-size:14px}
+  .now{padding:16px}
+  .now h2{font-size:22px}
+  audio{width:100%;min-height:42px}
+  .actions button{flex:1;min-height:42px}
+  .note{padding:15px}
+  footer{padding:0 14px 24px}
+}
+@media (display-mode: standalone){
+  header{padding-top:max(22px,env(safe-area-inset-top))}
+}
+
+</style>
+</head>
+<body>
+<header>
+ <div class="kicker">The complete organ works · listening library</div>
+ <h1>Bach Organ Library</h1>
+ <p>James Kibbie performing Johann Sebastian Bach on historic organs. Browse the audio files in the linked Internet Archive item, play them here, or save individual recordings to your device.</p>
+</header>
+<main>
+ <section class="panel">
+  <div class="toolbar">
+   <input id="search" type="search" placeholder="Search title or BWV number…" aria-label="Search recordings">
+   <button id="reload">Refresh library</button>
+    <button id="installApp" type="button" hidden>Install app</button>
+   <button id="random">Play random song</button>
+    <button id="offlineToggle" type="button" aria-pressed="false">Offline mode: Off</button>
+  </div>
+  <div class="toolbar" style="border-top:1px solid var(--line)">
+   <input id="archiveUrl" type="url" inputmode="url" placeholder="Internet Archive item URL (archive.org/details/…)" aria-label="Internet Archive item URL">
+   <button id="loadArchiveUrl" type="button">Load Archive.org item</button>
+  </div>
+  <div class="library-tabs">
+   <button id="tabAll" class="active" type="button">All recordings</button>
+   <button id="tabUnique" type="button">Unique songs</button>
+   <button id="tabDownloaded" type="button">Downloaded</button>
+   <button id="tabFavorites" type="button">Favorites</button>
+  </div>
+  <div class="status" id="status">Connecting to Internet Archive…</div>
+  <div class="tracklist" id="tracks"></div>
+ </section>
+ <aside>
+  <section class="panel now">
+   <div class="kicker">Now playing</div>
+   <h2>Organ player</h2>
+   <div class="track-title" id="current">Choose a recording</div>
+   <div class="small" id="details">Audio streams from Internet Archive.</div>
+   <audio id="player" controls preload="metadata"></audio>
+   <div class="actions">
+    <button id="prev">Previous</button><button id="next">Next</button>
+   </div>
+  </section>
+  <section class="panel note">
+   <strong>About the library</strong>
+   <p>Enter an Internet Archive item URL above (for example, archive.org/details/IDENTIFIER) to load its compatible audio recordings. The current item replaces the visible catalogue; your favorites and downloads remain saved.</p>
+   <p>Use each track's <strong>Download</strong> button to store that recording inside this app. Downloaded recordings can be played offline; select <strong>Downloaded ✓</strong> to remove a saved copy.</p>
+   <p><strong>Offline note:</strong> recordings are saved individually in this browser on this device. Clearing browser site data may erase them. Browser storage limits apply.</p>
+   <a class="download" href="https://archive.org/details/BachOrganWorksByJamesKibbie/Anh050.ogg" target="_blank" rel="noopener">Open original Archive.org item</a>
+  </section>
+ </aside>
+</main>
+<footer>
+ Recordings are provided by Internet Archive. The Bach Organ Works project identifies its recordings as Creative Commons Attribution-NonCommercial-NoDerivs 3.0; retain attribution and do not modify or redistribute the recordings. Check the rights statement on the source item for the exact files.
+</footer>
+<script>
+const DEFAULT_IDENTIFIER = "BachOrganWorksByJamesKibbie";
+let activeIdentifier = DEFAULT_IDENTIFIER;
+const audioExt = /\.(ogg|oga|mp3|m4a|aac|flac|wav|opus)$/i;
+const metadataUrl = id => `https://archive.org/metadata/${encodeURIComponent(id)}`;
+const audioUrl = track => `https://archive.org/download/${encodeURIComponent(track.sourceIdentifier || activeIdentifier)}/${encodeURIComponent(track.fileName || track.name)}`;
+const cacheKey = id => "bach-organ-library-list:" + id;
+let library = [], currentIndex = -1;
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem("bach-organ-favorites") || "[]")); } catch (_) {}
+let offlineMode = localStorage.getItem("bach-offline-mode") === "true";
+const $ = id => document.getElementById(id);
+const player = $("player");
+
+const DB_NAME="bach-organ-library";
+const DB_STORE="recordings";
+let dbPromise;
+function openDB(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support offline storage."));
+ if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore(DB_STORE,{keyPath:"name"});
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return dbPromise;
+}
+async function getSaved(name){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction(DB_STORE).objectStore(DB_STORE).get(name);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });
+}
+async function getAllSavedNames(){
+ try{
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction(DB_STORE,"readonly");
+   const req=tx.objectStore(DB_STORE).getAllKeys();
+   req.onsuccess=()=>resolve(new Set(req.result||[]));
+   req.onerror=()=>reject(req.error);
+  });
+ }catch(e){
+  return new Set();
+ }
+}
+async function saveRecording(track,button,sub){
+ button.disabled=true;button.textContent="Downloading…";
+ try{
+  const response=await fetch(audioUrl(track));
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const blob=await response.blob();
+  const db=await openDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(DB_STORE,"readwrite");
+   tx.objectStore(DB_STORE).put({name:track.name,blob,size:blob.size,format:track.format||"Audio"});
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  button.textContent="Downloaded ✓";button.classList.add("offline-state");
+  button.title="Remove offline copy";button.onclick=()=>removeRecording(track,button,sub);
+  sub.textContent=(track.format||"Audio")+" · "+humanSize(blob.size)+" · Available offline";
+  if(activeSection==="downloaded"){render();}
+ }catch(err){
+  button.textContent="Retry download";
+  $("status").textContent="Could not save recording: "+err.message;
+ }finally{button.disabled=false;}
+}
+async function removeRecording(track,button,sub){
+ try{
+  const db=await openDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(DB_STORE,"readwrite");tx.objectStore(DB_STORE).delete(track.name);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });
+  button.textContent="Download";button.classList.remove("offline-state");
+  button.title="Save this recording for offline playback";button.onclick=()=>saveRecording(track,button,sub);
+  sub.textContent=(track.format||"Audio")+(track.size?" · "+humanSize(track.size):"");
+  if(activeSection==="downloaded"){render();}
+ }catch(err){$("status").textContent="Could not remove offline copy: "+err.message;}
+}
+
+function isFavorite(name){ return favorites.has(name); }
+function toggleFavorite(track){
+ if(favorites.has(track.name)) favorites.delete(track.name);
+ else favorites.add(track.name);
+ try { localStorage.setItem("bach-organ-favorites", JSON.stringify([...favorites])); } catch (_) {}
+ render();
+}
+function humanSize(n){if(!n)return "";let v=Number(n);return v<1048576?(v/1024).toFixed(0)+" KB":(v/1048576).toFixed(1)+" MB";}
+function safeName(s){return String(s||"").replaceAll("_"," ").replace(/\.(ogg|oga|mp3|m4a|aac|flac|wav|opus)$/i,"");}
+let activeSection="all";
+function uniqueTracks(){
+ const seen=new Set(), result=[];
+ for(let i=0;i<library.length;i++){
+  const track=library[i];
+  let title=safeName(track.name).toLowerCase().replace(/\s+/g," ").trim();
+  title=title.replace(/\s*(?:\(\d+\)|\[\d+\]|-\s*copy(?:\s*\d+)?)$/i,"").trim();
+  if(!seen.has(title)){seen.add(title);result.push({...track,index:i});}
+ }
+ return result;
+}
+async function render(){
+ const q=$("search").value.trim().toLowerCase();
+ let source=[];
+ if(activeSection==="unique"){
+  source=uniqueTracks();
+ }else if(activeSection==="downloaded"){
+  const savedNames=await getAllSavedNames();
+  source=library.map((t,i)=>({...t,index:i})).filter(t=>savedNames.has(t.name));
+ }else if(activeSection==="favorites"){
+  source=library.map((t,i)=>({...t,index:i})).filter(t=>favorites.has(t.name));
+ }else{
+  source=library.map((t,i)=>({...t,index:i}));
+ }
+ const shown=source.filter(t=>safeName(t.fileName || t.name).toLowerCase().includes(q));
+ $("tracks").innerHTML="";
+ $("tabAll").classList.toggle("active",activeSection==="all");
+ $("tabUnique").classList.toggle("active",activeSection==="unique");
+ $("tabDownloaded").classList.toggle("active",activeSection==="downloaded");
+ $("tabFavorites").classList.toggle("active",activeSection==="favorites");
+ if(!shown.length){
+  $("tracks").innerHTML=activeSection==="downloaded"
+   ? '<div class="note">No downloaded recordings yet. Click "Download" on any track to save it for offline playback.</div>'
+   : activeSection==="favorites"
+   ? '<div class="note">No favorites yet. Press ☆ beside any recording to add it here.</div>'
+   : '<div class="note">No matching songs found.</div>';
+  $("status").textContent=activeSection==="downloaded" ? "0 downloaded recordings" : activeSection==="favorites" ? "0 favorite recordings" : (activeSection==="unique" ? uniqueTracks().length+" unique songs" : library.length+" recordings")+" · 0 shown";
+  return;
+ }
+ const frag=document.createDocumentFragment();
+ shown.forEach(t=>{
+  const row=document.createElement("div");row.className="track"+(t.index===currentIndex?" active":"");
+  const num=document.createElement("div");num.className="num";num.textContent=String(t.index+1).padStart(2,"0");
+  const info=document.createElement("div");
+  const name=document.createElement("div");name.className="name";name.textContent=safeName(t.fileName || t.name);
+  const sub=document.createElement("div");sub.className="sub";sub.textContent=(t.format||"Audio")+(t.size?" · "+humanSize(t.size):"");
+  info.append(name,sub);
+  const actions=document.createElement("div");actions.className="track-actions";
+  const play=document.createElement("button");play.className="play";play.textContent="▶";play.title="Play";play.onclick=()=>playTrack(t.index);
+  const favorite=document.createElement("button");
+  favorite.className="favorite-btn"+(isFavorite(t.name)?" is-favorite":"");
+  favorite.textContent=isFavorite(t.name)?"★":"☆";
+  favorite.title=isFavorite(t.name)?"Remove from favorites":"Add to favorites";
+  favorite.setAttribute("aria-label",favorite.title);
+  favorite.onclick=()=>toggleFavorite(t);
+  const offline=document.createElement("button");offline.className="download";offline.textContent="Download";offline.title="Save inside this app for offline playback";
+  offline.onclick=()=>saveRecording(t,offline,sub);
+  actions.append(play,favorite,offline);row.append(num,info,actions);frag.append(row);
+  getSaved(t.name).then(saved=>{
+   if(saved){offline.disabled=false;offline.textContent="Downloaded ✓";offline.classList.add("offline-state");offline.title="Remove offline copy";offline.onclick=()=>removeRecording(t,offline,sub);sub.textContent=(t.format||"Audio")+" · "+humanSize(saved.size)+" · Available offline";}
+  }).catch(()=>{});
+ });
+ $("tracks").append(frag);
+ $("status").textContent=(activeSection==="unique"
+  ? uniqueTracks().length+" unique songs"
+  : activeSection==="downloaded"
+  ? shown.length+" downloaded recordings"
+  : activeSection==="favorites"
+  ? shown.length+" favorite recordings"
+  : library.length+" recordings")+" · "+shown.length+" shown";
+}
+async function playRandom(){
+ // Random playback follows the currently selected tab and search filter.
+ let choices=[];
+ if(activeSection==="unique"){
+  choices=uniqueTracks();
+ }else if(activeSection==="downloaded"){
+  const savedNames=await getAllSavedNames();
+  choices=library.map((t,i)=>({...t,index:i})).filter(t=>savedNames.has(t.name));
+ }else if(activeSection==="favorites"){
+  choices=library.map((t,i)=>({...t,index:i})).filter(t=>favorites.has(t.name));
+ }else{
+  choices=library.map((t,i)=>({...t,index:i}));
+ }
+ const q=$("search").value.trim().toLowerCase();
+ choices=choices.filter(t=>safeName(t.fileName || t.name).toLowerCase().includes(q));
+ // In offline mode, never choose a recording that is not stored on this device.
+ if(offlineMode && activeSection!=="downloaded"){
+  const savedNames=await getAllSavedNames();
+  choices=choices.filter(t=>savedNames.has(t.name));
+ }
+ if(!choices.length){
+  $("status").textContent=offlineMode
+   ? "No downloaded recordings match this category and search."
+   : "No songs in this category match your search.";
+  return;
+ }
+ if(choices.length>1){
+  const alternatives=choices.filter(t=>t.index!==currentIndex);
+  if(alternatives.length)choices=alternatives;
+ }
+ const pick=choices[Math.floor(Math.random()*choices.length)];
+ playTrack(pick.index);
+}
+async function playTrack(i){
+  if(i<0||i>=library.length)return;
+  const t=library[i];
+  try{
+    const saved=await getSaved(t.name);
+    if(saved){
+      if(player.dataset.objectUrl)URL.revokeObjectURL(player.dataset.objectUrl);
+      const localUrl=URL.createObjectURL(saved.blob);player.dataset.objectUrl=localUrl;player.src=localUrl;
+      $("details").textContent="Saved on this device · Available offline";
+    }else{
+      if(offlineMode){
+        $("status").textContent="This recording is not downloaded. Turn off Offline mode and download it first.";
+        return;
+      }
+      player.src=audioUrl(t);
+      $("details").textContent=(t.format||"Audio")+(t.size?" · "+humanSize(t.size):"")+" · Streaming from Internet Archive";
+    }
+    currentIndex=i;
+    $("current").textContent=safeName(t.fileName || t.name);
+    render();
+    await player.play();
+  }catch(e){
+    $("status").textContent="Could not play recording: "+e.message;
+  }
+}
+
+function identifierFromArchiveUrl(value){
+ let url;
+ try { url = new URL(value.trim()); } catch (_) { throw new Error("Enter a valid Internet Archive URL."); }
+ const host = url.hostname.toLowerCase();
+ if(host !== "archive.org" && host !== "www.archive.org") throw new Error("Please use an archive.org item URL.");
+ const parts = url.pathname.split("/").filter(Boolean);
+ let id = "";
+ if(parts[0] === "details" || parts[0] === "download" || parts[0] === "metadata") id = parts[1] || "";
+ else if(parts.length === 1) id = parts[0];
+ if(!id) throw new Error("The URL must point to an Internet Archive item, such as archive.org/details/IDENTIFIER.");
+ return decodeURIComponent(id);
+}
+function normalizeArchiveFiles(files, identifier){
+ return files.filter(f => audioExt.test(f.name || "") && !String(f.name).includes("_meta."))
+  .map(f => ({...f, name: identifier === DEFAULT_IDENTIFIER ? f.name : identifier + "::" + f.name, fileName:f.name, sourceIdentifier:identifier}))
+  .sort((a,b)=>(a.fileName||a.name).localeCompare(b.fileName||b.name,undefined,{numeric:true,sensitivity:"base"}));
+}
+async function loadIdentifier(identifier){
+ activeIdentifier = identifier;
+ currentIndex = -1;
+ player.pause(); player.removeAttribute("src"); player.load();
+ $("archiveUrl").value = `https://archive.org/details/${identifier}`;
+ $("status").textContent = offlineMode ? "Offline mode: loading the saved catalogue…" : "Loading the Internet Archive item…";
+ $("reload").disabled = true;
+ try{
+  let files;
+  if(offlineMode){
+   const cached = JSON.parse(localStorage.getItem(cacheKey(identifier)) || (identifier===DEFAULT_IDENTIFIER ? localStorage.getItem("bach-organ-library-list") : "[]") || "[]");
+   if(!cached.length) throw new Error("This item's catalogue has not been saved on this device. Turn off Offline Mode and load it once while online.");
+   files = cached.map(t=>({...t,fileName:t.fileName||t.name,sourceIdentifier:t.sourceIdentifier||identifier}));
+  }else{
+   const r = await fetch(metadataUrl(identifier));
+   if(!r.ok) throw new Error("Internet Archive returned HTTP " + r.status);
+   const data = await r.json();
+   files = normalizeArchiveFiles(data.files || [], identifier);
+   try { localStorage.setItem(cacheKey(identifier), JSON.stringify(files)); if(identifier===DEFAULT_IDENTIFIER) localStorage.setItem("bach-organ-library-list",JSON.stringify(files)); } catch (_) {}
+  }
+  library = files;
+  $("status").textContent = `${library.length} audio file${library.length===1?"":"s"} found · ${identifier}${offlineMode?" · Offline catalogue":""}`;
+  render();
+ }catch(e){
+  $("status").textContent = "Could not load this Internet Archive item. " + e.message;
+  $("tracks").innerHTML = '<div class="note">Check the item URL and connection. Public Internet Archive items with audio files are supported.</div>';
+ }finally{ $("reload").disabled = offlineMode; }
+}
+async function load(){ await loadIdentifier(activeIdentifier); }
+async function loadFromUrl(){
+ try { await loadIdentifier(identifierFromArchiveUrl($("archiveUrl").value)); }
+ catch(e){ $("status").textContent = e.message; }
+}
+$("reload").addEventListener("click",load);$("loadArchiveUrl").addEventListener("click",loadFromUrl);$("archiveUrl").addEventListener("keydown",e=>{if(e.key==="Enter")loadFromUrl();});$("search").addEventListener("input",render);
+$("tabAll").onclick=()=>{activeSection="all";render();};
+$("tabUnique").onclick=()=>{activeSection="unique";render();};
+$("tabDownloaded").onclick=()=>{activeSection="downloaded";render();};
+$("tabFavorites").onclick=()=>{activeSection="favorites";render();};
+function updateOfflineButton(){
+  const b=$("offlineToggle");
+  b.textContent="Offline mode: "+(offlineMode?"On":"Off");
+  b.setAttribute("aria-pressed",String(offlineMode));
+  b.classList.toggle("active",offlineMode);
+  $("reload").disabled=offlineMode;
+}
+$("offlineToggle").addEventListener("click",()=>{
+  offlineMode=!offlineMode;
+  localStorage.setItem("bach-offline-mode",String(offlineMode));
+  if(offlineMode){player.pause();if(player.dataset.objectUrl){URL.revokeObjectURL(player.dataset.objectUrl);delete player.dataset.objectUrl;}player.removeAttribute("src");player.load();}
+  updateOfflineButton();
+  load();
+});
+$("random").onclick=playRandom;
+$("prev").onclick=()=>playTrack(currentIndex-1);
+$("next").onclick=()=>playTrack(currentIndex+1);
+async function playNextInCategory(){
+ // Continue through the same category and search results that are currently displayed.
+ let queue=[];
+ if(activeSection==="unique"){
+  queue=uniqueTracks();
+ }else if(activeSection==="downloaded"){
+  const savedNames=await getAllSavedNames();
+  queue=library.map((t,i)=>({...t,index:i})).filter(t=>savedNames.has(t.name));
+ }else if(activeSection==="favorites"){
+  queue=library.map((t,i)=>({...t,index:i})).filter(t=>favorites.has(t.name));
+ }else{
+  queue=library.map((t,i)=>({...t,index:i}));
+ }
+ const q=$("search").value.trim().toLowerCase();
+ queue=queue.filter(t=>safeName(t.fileName || t.name).toLowerCase().includes(q));
+ if(offlineMode){
+  const savedNames=await getAllSavedNames();
+  queue=queue.filter(t=>savedNames.has(t.name));
+ }
+ const position=queue.findIndex(t=>t.index===currentIndex);
+ const next=queue[position+1];
+ if(next){await playTrack(next.index);}
+ else{$("status").textContent="End of this category.";}
+}
+player.addEventListener("ended",playNextInCategory);
+updateOfflineButton();
+$("archiveUrl").value = `https://archive.org/details/${activeIdentifier}`;
+load();
+
+// Installable phone app support (requires HTTPS hosting or localhost).
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installApp");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  installButton.hidden = true;
+  $("status").textContent = "Bach Organ Library installed on this device.";
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => {
+      console.warn("App shell offline support could not start:", err);
+    });
+  });
+}
+
+</script>
+</body>
+</html>
